@@ -1,0 +1,7 @@
+interface:
+  display_name: "iOS Flutter 平台接入"
+  short_description: "按功能标准和现有项目架构实现 iOS 启动、EVC、网页和 Facebook 事件"
+  default_prompt: "使用 $ios-flutter-platform 在当前项目中接入完整的 iOS Flutter 平台，迁移兼容网页，保留 tools.cmd 用法并验证。"
+
+policy:
+  allow_implicit_invocation: true

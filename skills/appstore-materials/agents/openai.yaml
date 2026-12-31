@@ -1,0 +1,4 @@
+interface:
+  display_name: "App Store 提交资料"
+  short_description: "根据 iOS 项目生成商店文案、宣传图、支持和隐私网页及英文审核备注"
+  default_prompt: "使用 $appstore-materials 根据当前项目生成本次 iOS 上架资料，并保存到项目根目录的 AppStore 文件夹。"

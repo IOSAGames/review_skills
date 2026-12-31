@@ -1,0 +1,4 @@
+interface:
+  display_name: "App Store 项目同步"
+  short_description: "查询管理平台、关联工程、上传签名产物、回传资料并核对远端与验收状态"
+  default_prompt: "使用 $appstore-project-sync 查询当前项目的管理平台配置和接入状态。"

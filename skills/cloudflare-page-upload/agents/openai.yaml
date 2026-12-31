@@ -1,0 +1,4 @@
+interface:
+  display_name: "Cloudflare Pages 网页发布"
+  short_description: "通过提审管理平台发布并核验 App 的隐私政策和技术支持网页"
+  default_prompt: "使用 $cloudflare-page-upload 发布当前项目的隐私政策与技术支持网页并验证网址。"

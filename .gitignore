@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+manager.path
+.runtime/
+.env
+.evc-signing/
+.appstore-platform.json
+*.seed
+*.p8
+*.p12
+*.pem
+*.dpapi
+node_modules/
+.DS_Store

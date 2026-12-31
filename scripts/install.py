@@ -1,4 +1,4 @@
-"""Stage, validate and update the four skills from this checkout. Python 3.10+."""
+"""Stage, validate and update the four skills and their workflows. Python 3.10+."""
 import argparse
 import hashlib
 import json
@@ -13,6 +13,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 SYNC = "appstore-project-sync"
+WORKFLOWS = {"associate": "workflows/associate.md"}
 REQUIRED = {
     SYNC: ("scripts/sync.py", "scripts/ios_project.py", "scripts/project_update.py"),
     "ios-flutter-platform": ("scripts/integrate.py", "scripts/verify.py", "scripts/inspect_project.py",
@@ -66,7 +67,8 @@ def revision():
         def git(*args):
             return subprocess.check_output(["git", *args], cwd=ROOT, stderr=subprocess.DEVNULL, text=True).strip()
         head = git("rev-parse", "--verify", "HEAD")
-        return head + ("+local" if git("status", "--porcelain", "--", "skills", "manifest.json", "VERSION", "scripts") else "")
+        dirty = git("status", "--porcelain", "--", "skills", "workflows", "manifest.json", "VERSION", "scripts")
+        return head + ("+local" if dirty else "")
     except (OSError, subprocess.CalledProcessError):
         return "local"
 
@@ -75,6 +77,7 @@ def install(home, update=False, manager=None, check_only=False):
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
     check(manifest["syncProtocol"] == 2 and set(manifest["skills"]) == REQUIRED.keys(),
           "Expected the four review skills and syncProtocol 2")
+    check(manifest.get("workflows") == WORKFLOWS, "Expected workflows/associate.md in manifest")
     check(manifest["version"] == (ROOT / "VERSION").read_text(encoding="utf-8").strip(), "Version mismatch")
     home = Path(home).expanduser().resolve()
     dest = home / "skills"
@@ -85,6 +88,9 @@ def install(home, update=False, manager=None, check_only=False):
         check(manager.is_dir(), "Manager home must be a directory")
     state = home / ".review-skills"
     check(not state.is_symlink() and (not state.exists() or regular(state)), "Unsafe installer state directory")
+    check(not home.is_relative_to(ROOT / "workflows"), "Source and target overlap")
+    targets = {name: dest / name for name in REQUIRED}
+    targets["workflows"] = state / "workflows"
     state.mkdir(parents=True, exist_ok=True)
     lock = state / "install.lock"
     with lock.open("x", encoding="utf-8") as f:
@@ -94,14 +100,22 @@ def install(home, update=False, manager=None, check_only=False):
             stage = Path(tmp)
             changes, original = [], {}
             info = dict(manifest, revision=revision())
-            for name in REQUIRED:
-                src, old, new = ROOT / "skills" / name, dest / name, stage / name
+            for name, old in targets.items():
+                src = ROOT / "skills" / name if name in REQUIRED else ROOT / "workflows"
+                new = stage / name
                 expected = inventory(src, source=True)
+                if name == "workflows":
+                    for path in WORKFLOWS.values():
+                        check(Path(path).name in expected, f"Missing {path}")
                 for filename in expected:
                     (new / filename).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(src / filename, new / filename)
                 check(inventory(new) == expected, f"Source changed while copying {name}")
-                validate(new, name)
+                if name in REQUIRED:
+                    validate(new, name)
+                else:
+                    for path in WORKFLOWS.values():
+                        check((stage / path).read_text(encoding="utf-8-sig").strip(), f"Empty {path}")
                 check(not old.is_symlink(), f"Linked directory: {old}")
                 original[name] = inventory(old) if old.exists() else None
                 if name == SYNC:
@@ -112,7 +126,9 @@ def install(home, update=False, manager=None, check_only=False):
                 if inventory(new) != original[name]:
                     check(update or check_only or not old.exists(), f"{name} differs. Use --update to back up and replace it.")
                     changes.append(name)
-            info["changed"] = changes
+            check(info["revision"] == revision(), "Checkout changed during installation")
+            info["changed"] = [name for name in changes if name in REQUIRED]
+            info["workflowsChanged"] = "workflows" in changes
             if check_only:
                 return info
             dest.mkdir(exist_ok=True)
@@ -120,7 +136,7 @@ def install(home, update=False, manager=None, check_only=False):
             moved, placed = [], []
             try:
                 for name in changes:
-                    old = dest / name
+                    old = targets[name]
                     check(not old.is_symlink() and (inventory(old) if old.exists() else None) == original[name],
                           f"Local changes during update: {name}")
                     if old.exists():
@@ -136,9 +152,9 @@ def install(home, update=False, manager=None, check_only=False):
                 receipt.replace(state / "installed.json")
             except BaseException:
                 for name in reversed(placed):
-                    (dest / name).rename(stage / name)
+                    targets[name].rename(stage / name)
                 for name in reversed(moved):
-                    (backup / name).rename(dest / name)
+                    (backup / name).rename(targets[name])
                 raise
             return info
     finally:
@@ -149,7 +165,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--codex-home", type=Path, default=os.environ.get("CODEX_HOME") or Path.home() / ".codex")
     parser.add_argument("--manager-home", type=Path, help="Override the Windows manager directory; otherwise preserve manager.path")
-    parser.add_argument("--update", action="store_true", help="Back up and replace different installed skill folders")
+    parser.add_argument("--update", action="store_true", help="Back up and replace changed skills and workflows")
     parser.add_argument("--check", action="store_true", help="Validate and compare without installing")
     args = parser.parse_args()
     try:

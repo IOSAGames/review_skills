@@ -1,6 +1,6 @@
 # Review Skills
 
-四个 Codex 技能独立维护在这个仓库。管理平台保存仓库地址、Git 版本和项目关联提示词。每次任务开始时检出一次，从同一份源码安装四个目录，执行期间不再更新。
+四个 Codex 技能和[项目关联流程](workflows/associate.md)在这个仓库维护。管理平台提供仓库地址、Git 版本、管理平台地址和项目 ID。每次任务开始时检出一次，从同一提交安装四个技能并读取流程，执行期间不再更新。
 
 | 技能 | 输入 | 结果 |
 |---|---|---|
@@ -18,13 +18,15 @@ python -X utf8 -B scripts/install.py --check
 python -X utf8 -B scripts/install.py --update
 ~~~
 
-默认安装到 `$CODEX_HOME/skills`，未设置时为 `~/.codex/skills`。可用 `--codex-home <目录>` 指定隔离环境。首次安装无需 --update。更新替换前会备份有变化的旧技能目录，保留原 manager.path。不要在已安装目录直接开发，修改源码仓库后重新安装。校验失败时保留原技能，安装过程中出现可捕获的文件错误时尝试恢复原目录。版本、提交和备份目录记录在 `.review-skills/installed.json`。备份仅保留在本机。
+默认安装到 `$CODEX_HOME/skills`，未设置时为 `~/.codex/skills`。可用 `--codex-home <目录>` 指定隔离环境。首次安装无需 `--update`。安装器将流程副本保存在同一主目录下的 `.review-skills/workflows/associate.md`。更新前备份有变化的技能与流程目录，保留原 `manager.path`。只修改流程时无需替换技能目录。校验失败时保留原文件，安装途中发生可捕获的文件错误时尝试恢复原目录。版本、提交、流程路径和备份目录记录在 `.review-skills/installed.json`。备份仅保留在本机。
 
 Windows 首次使用本机管理端，添加 `--manager-home <管理端根目录>`，也可以从管理端仓库运行 `./scripts/install-project-sync.ps1 -SkillsRoot ../review_skills -Update`。远程连接使用预设的 APPSTORE_MANAGER_URL 与 APPSTORE_MANAGER_TOKEN。不要把会话信息、连接文件、签名种子或业务配置提交到仓库。
 
 ## 项目关联与续跑
 
-在管理端复制整段关联指令，在 App 根目录发送给 Codex。指令明确安排每个技能及目标项目。单独运行客户端不会调度其他技能。项目的第 3 步允许独立回传已有资料和核验网页。确认初始化仍需签名和 CDN 回执。Git 提交、网页公开和对象覆盖遵循当前任务的授权范围。工程功能或数据处理发生变化时请重新核对提交材料。
+在管理端复制关联指令，在 App 根目录发送给 Codex。由当前任务按 [workflows/associate.md](workflows/associate.md) 依次使用四个技能。单独运行平台客户端只执行指定命令。续跑时重复发送同一指令，先核对已有结果再补齐缺项。
+
+维护步骤、依赖关系和验收规则时，直接修改并提交 `workflows/associate.md`。使用 `main` 的新任务会读取最新提交。需要固定版本时，在管理端填写包含流程文件的标签或完整提交号。临时检出已清理时，核对安装回执的 `revision` 后可读取同一提交的本机流程副本。
 
 本机客户端可在 App 根目录执行以下只读命令。在 macOS 或自定义 CODEX_HOME 环境替换脚本路径。
 

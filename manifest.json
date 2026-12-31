@@ -1,11 +1,11 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "syncProtocol": 2,
   "workflows": {
     "associate": "workflows/associate.md"
   },
   "skills": {
-    "appstore-project-sync": "1.0.0",
+    "appstore-project-sync": "1.0.1",
     "ios-flutter-platform": "4.0.0",
     "appstore-materials": "1.0.0",
     "cloudflare-page-upload": "1.0.0"

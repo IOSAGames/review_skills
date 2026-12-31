@@ -17,7 +17,7 @@ import urllib.request
 from ios_project import inspect_ios, local, read_plist
 
 HERE = Path(__file__).resolve().parent
-SKILL_VERSION = "1.0.0"
+SKILL_VERSION = "1.0.1"
 BINDING = ".appstore-platform.json"
 LAUNCHERS = ("AppStore-Update.cmd", "AppStore-Update.command")
 GIT_SECRET = re.compile(
